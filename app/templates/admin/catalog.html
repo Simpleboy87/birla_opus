@@ -1,0 +1,370 @@
+{% extends 'base.html' %}{% from '_m.html' import csrf, empty %}
+{% block title %}Products{% endblock %}
+{% block body %}
+
+
+<style>
+/* ===== Birla Opus Product Catalog ===== */
+
+.opus-product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin: 20px 0;
+    align-items: stretch;
+}
+
+.opus-product-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e5eaf2;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.06);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.opus-product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+}
+
+/* Product image */
+
+.opus-product-image {
+    width: 100%;
+    height: 185px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid #edf0f5;
+    text-decoration: none;
+}
+
+.opus-product-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.opus-image-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #94a3b8;
+}
+
+.opus-image-placeholder i {
+    font-size: 44px;
+}
+
+.opus-image-placeholder span {
+    font-size: 12px;
+}
+
+/* Product details */
+
+.opus-product-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px;
+}
+
+.opus-product-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.opus-product-heading h3 {
+    margin: 0;
+    color: #172033;
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.opus-product-group {
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Stock heading */
+
+.opus-pack-label {
+    margin: 16px 0 9px;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+}
+
+/* Two-column stock layout */
+
+.opus-pack-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-content: start;
+}
+
+.opus-pack-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 8px 5px;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.opus-no-packs {
+    grid-column: 1 / -1;
+    padding: 10px;
+    color: #94a3b8;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Manage button */
+
+.opus-manage {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: auto;
+    padding: 9px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.opus-inactive {
+    opacity: .72;
+}
+
+/* Category headings and forms */
+
+.page-h {
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.page-h form {
+    width: min(100%, 280px);
+}
+
+.page-h form input {
+    width: 100%;
+}
+
+.card-x {
+    min-width: 0;
+}
+
+.card-x details {
+    max-width: 100%;
+}
+
+.card-x form input,
+.card-x form select {
+    min-width: 0;
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+    .opus-product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 700px) {
+    .opus-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .opus-product-card {
+        border-radius: 12px;
+    }
+
+    .opus-product-image {
+        height: 140px;
+        padding: 8px;
+    }
+
+    .opus-product-info {
+        padding: 10px;
+    }
+
+    .opus-product-heading h3 {
+        font-size: 14px;
+    }
+
+    .opus-product-group {
+        font-size: 12px;
+    }
+
+    .opus-pack-label {
+        margin-top: 12px;
+        font-size: 11px;
+    }
+
+    .opus-pack-list {
+        gap: 6px;
+    }
+
+    .opus-pack-chip {
+        min-height: 48px;
+        padding: 6px 3px;
+        font-size: 11px;
+    }
+
+    .opus-manage {
+        margin-top: 12px;
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+
+    .page-h form {
+        width: 100%;
+    }
+}
+
+/* Very narrow screens */
+
+@media (max-width: 360px) {
+    .opus-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .opus-product-image {
+        height: 115px;
+    }
+
+    .opus-product-info {
+        padding: 8px;
+    }
+
+    .opus-product-heading h3 {
+        font-size: 13px;
+    }
+
+    .opus-pack-chip {
+        font-size: 10px;
+    }
+}
+</style>
+
+
+<div class="page-h"><div><h1>Product management</h1><p>Category → optional group → product → base code → pack size. Renaming never affects stock or history.</p></div>
+ <form method="get"><input name="q" value="{{ q }}" class="form-control" placeholder="Filter products" aria-label="Filter products"></form></div>
+<div class="row g-3 mb-3">
+ <div class="col-lg-6"><form class="card-x" method="post" action="{{ url_for('admin.category_add') }}">{{ csrf() }}<h2 class="h5">Add category</h2>
+  <div class="row g-2"><div class="col-sm-7"><input name="name" class="form-control" placeholder="e.g. Putty" required></div><div class="col-sm-5"><input type="color" name="color" value="#2447d8" class="form-control form-control-color w-100" title="Card colour"></div>
+  <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="uses_groups" id="ug"><label class="form-check-label" for="ug">Uses groups (like Economy / Premium / Luxury)</label></div></div></div><button class="btn btn-primary mt-2" type="submit">Add category</button></form></div>
+ <div class="col-lg-6"><form class="card-x" method="post" action="{{ url_for('admin.product_add') }}">{{ csrf() }}<h2 class="h5">Add product</h2>
+  <div class="row g-2"><div class="col-sm-6"><select name="category_id" class="form-select" required><option value="">Category</option>{% for c in cats if c.is_active %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-6"><select name="group_id" class="form-select"><option value="">No group</option>{% for c in cats if c.is_active %}{% for g in c.groups if g.is_active %}<option value="{{ g.id }}">{{ c.name }} / {{ g.name }}</option>{% endfor %}{% endfor %}</select></div>
+  <div class="col-12"><input name="name" class="form-control" placeholder="Product name" required></div></div><button class="btn btn-primary mt-2" type="submit">Add product</button></form></div>
+</div>
+{% for c in cats %}
+<div class="card-x mb-3" style="border-left:6px solid {{ c.color }}">
+ <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2"><h2 class="h4 m-0">{{ c.name }} {% if not c.is_active %}<span class="pill man">Inactive</span>{% endif %}</h2>
+  <details><summary class="btn btn-sm btn-outline-secondary">Edit category</summary>
+   <form method="post" action="{{ url_for('admin.category_edit', cid=c.id) }}" class="d-flex flex-wrap gap-2 mt-2 align-items-center">{{ csrf() }}<input name="name" value="{{ c.name }}" class="form-control" style="width:200px"><input type="color" name="color" value="{{ c.color }}" class="form-control form-control-color">
+   <label class="form-check"><input class="form-check-input" type="checkbox" name="uses_groups" {{ 'checked' if c.uses_groups }}> Uses groups</label><button class="btn btn-primary btn-sm" data-keep>Save</button></form>
+   <form method="post" action="{{ url_for('admin.category_edit', cid=c.id) }}" data-confirm="{{ 'Deactivate' if c.is_active else 'Activate' }} {{ c.name }}? Its stock history is kept.">{{ csrf() }}<input type="hidden" name="action" value="toggle"><button class="btn btn-outline-secondary btn-sm mt-2">{{ 'Deactivate' if c.is_active else 'Activate' }} category</button></form></details></div>
+ {% if c.uses_groups %}
+  <div class="d-flex flex-wrap gap-2 mb-3">{% for g in c.groups %}<span class="border rounded-pill ps-3 pe-1 py-1 d-inline-flex align-items-center gap-2 {{ 'text-muted' if not g.is_active }}">{{ g.name }}
+   <form method="post" action="{{ url_for('admin.group_edit', gid=g.id) }}" class="d-inline-flex gap-1">{{ csrf() }}<input type="hidden" name="action" value="toggle"><button class="btn btn-sm btn-light rounded-pill" data-keep title="{{ 'Deactivate' if g.is_active else 'Activate' }}"><i class="bi bi-{{ 'toggle-on' if g.is_active else 'toggle-off' }}"></i></button></form>
+   <details class="d-inline"><summary class="btn btn-sm btn-light rounded-pill"><i class="bi bi-pencil"></i></summary><form method="post" action="{{ url_for('admin.group_edit', gid=g.id) }}" class="position-absolute bg-white border rounded p-2 d-flex gap-2" style="z-index:5">{{ csrf() }}<input name="name" value="{{ g.name }}" class="form-control form-control-sm"><button class="btn btn-sm btn-primary" data-keep>Save</button></form></details></span>{% endfor %}
+   <form method="post" action="{{ url_for('admin.group_add') }}" class="d-inline-flex gap-2">{{ csrf() }}<input type="hidden" name="category_id" value="{{ c.id }}"><input name="name" class="form-control form-control-sm" placeholder="New group" style="width:140px" required><button class="btn btn-sm btn-outline-primary" data-keep>Add group</button></form></div>
+ {% endif %}
+ 
+{% set ps = c.products | selectattr('name') | list %}
+{% if ps %}
+<div class="opus-product-grid">
+{% for p in ps if (not q or q in p.name.lower()) %}
+<article class="opus-product-card {{ 'opus-inactive' if not p.is_active }}">
+  <a class="opus-product-image" href="{{ url_for('admin.product', pid=p.id) }}">
+    {% if p.image_filename %}
+      <img src="{{ url_for('static', filename='uploads/products/' ~ p.image_filename) }}"
+           alt="{{ p.name }}" loading="lazy">
+    {% else %}
+      <div class="opus-image-placeholder">
+        <i class="bi bi-image"></i>
+        <span>Product Image</span>
+      </div>
+    {% endif %}
+  </a>
+
+  <div class="opus-product-info">
+    <div class="opus-product-heading">
+      <h3>{{ p.name }}</h3>
+      {% if not p.is_active %}<span class="pill man">Inactive</span>{% endif %}
+    </div>
+
+    {% if p.group %}
+      <div class="opus-product-group">{{ p.group.name }}</div>
+    {% endif %}
+
+    <div class="opus-pack-label">Available Stock</div>
+
+    <div class="opus-pack-list">
+      {% set packs = stock_by_product.get(p.id, {}) %}
+      {% for item in packs.values() | sort(attribute='litres') %}
+        <span class="opus-pack-chip">
+          {{ item.name }}: {{ item.qty }} cans
+        </span>
+      {% else %}
+        <span class="opus-no-packs">No stock sizes configured</span>
+      {% endfor %}
+    </div>
+
+    <a class="btn btn-outline-primary btn-sm opus-manage"
+       href="{{ url_for('admin.product', pid=p.id) }}">
+       <i class="bi bi-pencil-square"></i> Manage Product
+    </a>
+  </div>
+</article>
+{% endfor %}
+</div>
+{% else %}
+{{ empty('palette', 'No products in ' ~ c.name ~ ' yet') }}
+{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,31 @@
+databases:
+  - name: birla-opus-db
+    databaseName: birla_opus
+    plan: basic-256mb   # check Render's current plans; free databases may expire
+services:
+  - type: web
+    name: birla-opus-stock
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt && flask --app wsgi db upgrade && flask --app wsgi seed
+    startCommand: gunicorn wsgi:app --workers 3 --bind 0.0.0.0:$PORT --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: birla-opus-db
+          property: connectionString
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: TIMEZONE
+        value: Asia/Kolkata

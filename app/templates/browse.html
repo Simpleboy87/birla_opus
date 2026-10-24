@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% from '_m.html' import swatch, empty %}
+
+{% block title %}{{ group.name if group else c.name }}{% endblock %}
+
+{% block body %}
+
+<style>
+.direct-product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.direct-product-card {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .06);
+    color: inherit;
+    text-decoration: none;
+}
+
+.direct-product-image {
+    height: 175px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f5f6f8;
+}
+
+.direct-product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.direct-product-no-image {
+    color: #89909b;
+    font-size: 13px;
+    text-align: center;
+}
+
+.direct-product-name {
+    margin: 12px 0 10px;
+    font-size: 17px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.direct-stock-title {
+    margin-bottom: 8px;
+    color: #687080;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.direct-stock-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.direct-stock-item {
+    padding: 9px 6px;
+    border-radius: 9px;
+    background: #f3f6fb;
+    text-align: center;
+}
+
+.direct-stock-size {
+    display: block;
+    margin-bottom: 3px;
+    color: #626b79;
+    font-size: 12px;
+}
+
+.direct-stock-qty {
+    font-size: 16px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.direct-stock-total {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid #eceef2;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+}
+
+@media (max-width: 1000px) {
+    .direct-product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .direct-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .direct-product-card {
+        padding: 8px;
+    }
+
+    .direct-product-image {
+        height: 130px;
+    }
+
+    .direct-product-name {
+        font-size: 14px;
+    }
+
+    .direct-stock-item {
+        padding: 7px 4px;
+    }
+
+    .direct-stock-qty {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 360px) {
+    .direct-product-image {
+        height: 105px;
+    }
+}
+</style>
+
+<nav class="small mb-2">
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a> /
+    {% if group %}
+        <a href="{{ url_for('main.category', slug=c.slug) }}">{{ c.name }}</a>
+        / {{ group.name }}
+    {% else %}
+        {{ c.name }}
+    {% endif %}
+</nav>
+
+<div class="page-h">
+    <div>
+        <h1>{{ c.name }}{% if group %} — {{ group.name }}{% endif %}</h1>
+        <p>{{ summary.cans }} cans · {{ '%g' % summary.litres }} L of paint</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.catalog') }}">
+        <i class="bi bi-gear"></i> Manage products
+    </a>
+</div>
+
+{# Exterior aur Interior ka existing group layout same rahega #}
+{% if group_cards %}
+    <h2 class="h5 mb-3">Choose a range</h2>
+
+    <div class="row g-3 mb-4">
+        {% for x in group_cards %}
+            <div class="col-12 col-md-6 col-xl-4">
+                {{ swatch(
+                    url_for('main.group', group_id=x.g.id),
+                    x.g.name,
+                    x.n ~ ' product' ~ ('' if x.n == 1 else 's'),
+                    x.s,
+                    c.color
+                ) }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% if product_cards %}
+
+    {% if group_cards %}
+        <h2 class="h5 mb-3">Products without a range</h2>
+    {% endif %}
+
+    {% if c.uses_groups %}
+
+        {# Exterior/Interior product cards: existing design #}
+        <div class="row g-3">
+            {% for x in product_cards %}
+                <div class="col-12 col-md-6 col-xl-4">
+                    {{ swatch(
+                        url_for('main.product', product_id=x.p.id),
+                        x.p.name,
+                        x.codes ~ ' base code' ~ ('' if x.codes == 1 else 's'),
+                        x.s,
+                        c.color,
+                        image=x.p.image_filename,
+                        product_card=True
+                    ) }}
+                </div>
+            {% endfor %}
+        </div>
+
+    {% else %}
+
+        {# Oil Paints, WaterProof aur Primer: direct product cards #}
+        <div class="direct-product-grid">
+            {% for x in product_cards %}
+                <a class="direct-product-card"
+                   href="{{ url_for('main.product', product_id=x.p.id) }}">
+
+                    <div class="direct-product-image">
+                        {% if x.p.image_filename %}
+                            <img
+                                src="{{ url_for('static', filename='uploads/products/' ~ x.p.image_filename) }}"
+                                alt="{{ x.p.name }}"
+                                loading="lazy">
+                        {% else %}
+                            <span class="direct-product-no-image">
+                                <i class="bi bi-image"></i><br>
+                                Product image not added
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="direct-product-name">{{ x.p.name }}</h3>
+
+                    <div class="direct-stock-title">AVAILABLE STOCK</div>
+
+                    <div class="direct-stock-grid">
+                        {% for size in [1, 4, 10, 20] %}
+                            {% set ns = namespace(qty=0) %}
+
+                            {% for pack in x.s.packs %}
+                                {% if pack.litres == size %}
+                                    {% set ns.qty = pack.cans %}
+                                {% endif %}
+                            {% endfor %}
+
+                            <div class="direct-stock-item">
+                                <span class="direct-stock-size">{{ size }}L</span>
+                                <span class="direct-stock-qty">
+                                    {{ ns.qty }} cans
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="direct-stock-total">
+                        <span>Total cans</span>
+                        <strong>{{ x.s.cans }}</strong>
+                    </div>
+
+                </a>
+            {% endfor %}
+        </div>
+
+    {% endif %}
+
+{% elif not group_cards %}
+
+    <div class="card-x">
+        {{ empty(
+            'palette',
+            'No products here yet',
+            'Add products and their base codes under Admin > Products.'
+        ) }}
+
+        <div class="text-center">
+            <a class="btn btn-primary" href="{{ url_for('admin.catalog') }}">
+                Add products
+            </a>
+        </div>
+    </div>
+
+{% endif %}
+
+{% endblock %}

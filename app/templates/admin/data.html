@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_m.html' import csrf %}
+{% block title %}Import / export{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Import and export</h1><p>Move your product list and stock to or from a spreadsheet.</p></div></div>
+<div class="row g-3"><div class="col-lg-6"><div class="card-x"><h2 class="h5">Export</h2><p class="text-muted">Every active category, product, base code and pack size with current stock.</p>
+ <a class="btn btn-primary" href="{{ url_for('admin.export_csv') }}"><i class="bi bi-download"></i>Download products and inventory</a></div></div>
+<div class="col-lg-6"><form method="post" enctype="multipart/form-data" class="card-x">{{ csrf() }}<h2 class="h5">Import</h2>
+ <p class="text-muted">Columns: <code>{{ header | join(', ') }}</code>. Missing categories, groups, products, base codes and pack sizes are created. If <code>quantity</code> is higher than current stock, the difference is recorded as an audited Stock IN.</p>
+ <input type="file" name="file" accept=".csv" class="form-control mb-3" required><button class="btn btn-primary" type="submit">Import CSV</button></form></div></div>
+{% if report %}<div class="card-x mt-3"><b>{{ report.done }} row{{ '' if report.done==1 else 's' }} imported.</b>{% if report.errors %}<ul class="text-danger mt-2 mb-0">{% for e in report.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
+{% endblock %}

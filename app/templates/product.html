@@ -1,0 +1,200 @@
+
+{% extends 'base.html' %}
+{% from '_m.html' import empty %}
+
+{% block title %}{{ p.name }}{% endblock %}
+
+{% block body %}
+
+<nav class="small mb-2">
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a> /
+    <a href="{{ url_for('main.category', slug=p.category.slug) }}">
+        {{ p.category.name }}
+    </a> /
+    {{ p.name }}
+</nav>
+
+<div class="page-h">
+    <div>
+        <h1>{{ p.name }}</h1>
+        <p>
+            Category: <b>{{ p.category.name }}</b>
+            {% if p.group %}
+                · Group: <b>{{ p.group.name }}</b>
+            {% endif %}
+            · {{ summary.cans }} cans
+            · {{ '%g' % summary.litres }} L
+        </p>
+    </div>
+
+    <a class="btn btn-outline-secondary"
+       href="{{ url_for('admin.product', pid=p.id) }}">
+        <i class="bi bi-gear"></i>
+        Edit base codes
+    </a>
+</div>
+
+<!-- Base Code Stock Summary -->
+<div class="card-x mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="h5 mb-1">Base Code Wise Stock</h2>
+            <p class="text-muted small mb-0">
+                Current stock by pack size
+            </p>
+        </div>
+    </div>
+
+    {% if rows %}
+
+    <div class="table-responsive">
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th>Base Code</th>
+                    <th class="n">1L</th>
+                    <th class="n">4L</th>
+                    <th class="n">10L</th>
+                    <th class="n">20L</th>
+                    <th class="n">Total Cans</th>
+                    <th class="n">Total Litres</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for code, code_rows in rows | groupby('code') %}
+                    {% set ns = namespace(
+                        one=0,
+                        four=0,
+                        ten=0,
+                        twenty=0,
+                        cans=0,
+                        litres=0
+                    ) %}
+
+                    {% for r in code_rows %}
+                        {% set ns.cans = ns.cans + r.qty %}
+                        {% set ns.litres = ns.litres + (r.qty * r.litres) %}
+
+                        {% if (r.litres - 1) | abs < 0.001 %}
+                            {% set ns.one = ns.one + r.qty %}
+                        {% elif (r.litres - 4) | abs < 0.001 %}
+                            {% set ns.four = ns.four + r.qty %}
+                        {% elif (r.litres - 10) | abs < 0.001 %}
+                            {% set ns.ten = ns.ten + r.qty %}
+                        {% elif (r.litres - 20) | abs < 0.001 %}
+                            {% set ns.twenty = ns.twenty + r.qty %}
+                        {% endif %}
+                    {% endfor %}
+
+                    <tr>
+                        <td><b>{{ code }}</b></td>
+                        <td class="n">{{ ns.one }}</td>
+                        <td class="n">{{ ns.four }}</td>
+                        <td class="n">{{ ns.ten }}</td>
+                        <td class="n">{{ ns.twenty }}</td>
+                        <td class="n"><b>{{ ns.cans }}</b></td>
+                        <td class="n"><b>{{ '%g' % ns.litres }} L</b></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+        {{ empty(
+            'upc-scan',
+            'No stock variants found',
+            'Add a base code and configure its pack sizes.'
+        ) }}
+    {% endif %}
+</div>
+
+<!-- Detailed Pack Stock and Actions -->
+<div class="card-x">
+    <h2 class="h5 mb-3">Pack-wise Stock Details</h2>
+
+    {% if rows %}
+
+    <div class="table-responsive">
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th>Base Code</th>
+                    <th>Pack Size</th>
+                    <th class="n">Available Cans</th>
+                    <th class="n">Total Litres</th>
+                    <th class="n">Minimum</th>
+                    <th>Last Movement</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for r in rows %}
+                <tr class="{{ 'low' if r.minimum_stock and r.qty <= r.minimum_stock }}">
+                    <td><b>{{ r.code }}</b></td>
+
+                    <td>{{ r.pack }}</td>
+
+                    <td class="n">
+                        <b>{{ r.qty }}</b>
+                        {% if r.minimum_stock and r.qty <= r.minimum_stock %}
+                            <span class="pill adj">Low</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="n">
+                        {{ '%g' % (r.qty * r.litres) }} L
+                    </td>
+
+                    <td class="n">{{ r.minimum_stock }}</td>
+
+                    <td>{{ r.last_move | localdt }}</td>
+
+                    <td class="text-nowrap">
+                        <a class="btn btn-sm btn-in"
+                           href="{{ url_for('stock.stock_form', kind='in', variant=r.variant_id) }}">
+                            Stock IN
+                        </a>
+
+                        <a class="btn btn-sm btn-out"
+                           href="{{ url_for('stock.stock_form', kind='out', variant=r.variant_id) }}">
+                            Stock OUT
+                        </a>
+
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ url_for('stock.history', product_id=p.id, code=r.code, pack_id=r.pack_id) }}">
+                            History
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+        {{ empty(
+            'upc-scan',
+            'No base codes with pack sizes yet',
+            'Add a base code and tick the pack sizes that exist for it.'
+        ) }}
+
+        <div class="text-center">
+            <a class="btn btn-primary"
+               href="{{ url_for('admin.product', pid=p.id) }}">
+                Set up base codes
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+{% if empty_codes %}
+    <p class="text-muted mt-3 small">
+        Base codes without any pack size configured:
+        {{ empty_codes | map(attribute='code') | join(', ') }}.
+    </p>
+{% endif %}
+
+{% endblock %}

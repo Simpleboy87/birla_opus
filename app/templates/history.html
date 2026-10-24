@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% from '_m.html' import empty %}
+{% block title %}History{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Stock history</h1><p>{{ total }} movement{{ '' if total==1 else 's' }}. Entries are permanent; mistakes are fixed with a correction entry.</p></div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('stock.history_csv', **args) }}"><i class="bi bi-download"></i>Export CSV</a></div>
+<details class="card-x mb-3" {{ 'open' if args }}><summary class="fw-semibold" style="cursor:pointer"><i class="bi bi-funnel"></i> Filters</summary>
+<form class="row g-2 mt-1" method="get">
+  <div class="col-6 col-md-3"><label class="form-label small">From</label><input type="date" name="from" value="{{ args.get('from','') }}" class="form-control"></div>
+  <div class="col-6 col-md-3"><label class="form-label small">To</label><input type="date" name="to" value="{{ args.get('to','') }}" class="form-control"></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Category</label><select name="category_id" class="form-select"><option value="">All</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if args.get('category_id')|string==c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Group</label><select name="group_id" class="form-select"><option value="">All</option>{% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if args.get('group_id')|string==g.id|string }}>{{ g.category.name }} / {{ g.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Product</label><select name="product_id" class="form-select"><option value="">All</option>{% for p in prods %}<option value="{{ p.id }}" {{ 'selected' if args.get('product_id')|string==p.id|string }}>{{ p.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Base code</label><input name="code" value="{{ args.get('code','') }}" class="form-control" placeholder="PB5"></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Pack size</label><select name="pack_id" class="form-select"><option value="">All</option>{% for k in packs %}<option value="{{ k.id }}" {{ 'selected' if args.get('pack_id')|string==k.id|string }}>{{ k.display_name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Action</label><select name="type" class="form-select"><option value="">All</option>{% for t in ['IN','OUT','ADJUST'] %}<option {{ 'selected' if args.get('type')==t }}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Administrator</label><select name="admin_id" class="form-select"><option value="">All</option>{% for a in admins %}<option value="{{ a.id }}" {{ 'selected' if args.get('admin_id')|string==a.id|string }}>{{ a.username }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small">Source</label><select name="source" class="form-select"><option value="">All</option><option value="MANUAL" {{ 'selected' if args.get('source')=='MANUAL' }}>Manual</option><option value="AI" {{ 'selected' if args.get('source')=='AI' }}>AI assistant</option></select></div>
+  <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit" data-keep>Apply filters</button><a class="btn btn-outline-secondary" href="{{ url_for('stock.history') }}">Clear</a></div>
+</form></details>
+<div class="card-x">
+{% if rows %}<div class="table-responsive"><table class="tbl"><thead><tr><th>Date and time</th><th>Product</th><th>Base code</th><th>Pack</th><th>Action</th><th class="n">Qty</th><th class="n">Previous</th><th class="n">New</th><th>By</th><th>Source</th><th></th></tr></thead><tbody>
+{% for r in rows %}{% set t = r.StockTransaction %}<tr>
+ <td class="text-nowrap">{{ t.created_at | localdt }}</td><td>{{ r.product }}<div class="small text-muted">{{ r.category }}{{ ' / ' ~ r.group if r.group }}</div></td><td><b>{{ r.code }}</b></td><td>{{ r.pack }}</td>
+ <td><span class="pill {{ 'in' if t.transaction_type=='IN' else 'out' if t.transaction_type=='OUT' else 'adj' }}">{{ t.transaction_type }}</span></td>
+ <td class="n">{{ '+' if t.delta>0 else '−' }}{{ t.quantity }}</td><td class="n">{{ t.previous_quantity }}</td><td class="n"><b>{{ t.new_quantity }}</b></td><td>{{ r.admin }}</td>
+ <td><span class="pill {{ 'ai' if t.source=='AI' else 'man' }}">{{ 'AI' if t.source=='AI' else 'Manual' }}</span></td><td><a href="{{ url_for('stock.history_detail', tx_id=t.id) }}">Details</a></td></tr>{% endfor %}
+</tbody></table></div>
+<nav class="d-flex justify-content-between align-items-center mt-3"><span class="text-muted small">Page {{ page }} of {{ pages }}</span><div class="d-flex gap-2">
+ {% if page>1 %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('stock.history', page=page-1, **args) }}">Newer</a>{% endif %}{% if page<pages %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('stock.history', page=page+1, **args) }}">Older</a>{% endif %}</div></nav>
+{% else %}{{ empty('clock-history', 'No movements found', 'Stock IN, OUT and corrections will appear here.') }}{% endif %}
+</div>
+{% endblock %}

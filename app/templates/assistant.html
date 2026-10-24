@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}AI Assistant{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>AI Stock Assistant</h1><p>Type in English or Hinglish. Stock changes always need your confirmation.</p></div></div>
+<div class="card-x chat">
+  <div class="chat-log" id="chat-log" aria-live="polite"></div>
+  <div class="chips mb-2">{% for ex in ['Add PB5 4 litre 10 cans','PB6 20L ke 5 can add karo','Power Bright PB5 1L ke 3 can out karo','PB5 1L ka kitna stock hai?','Exterior economy me total stock kitna hai?','Power Bright ke saare base aur stock dikhao'] %}<button type="button" data-example="{{ ex }}">{{ ex }}</button>{% endfor %}</div>
+  <form id="chat-form" class="d-flex gap-2"><input id="chat-input" class="form-control" placeholder="e.g. PB13 10 litre ke 2 can nikalo" autocomplete="off" maxlength="300" aria-label="Command"><button class="btn btn-primary" type="submit" data-keep><i class="bi bi-send"></i><span class="d-none d-sm-inline">Send</span></button></form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/assistant.js') }}"></script>{% endblock %}

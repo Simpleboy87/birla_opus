@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block title %}Transaction {{ r.StockTransaction.id }}{% endblock %}
+{% block body %}{% set t = r.StockTransaction %}
+<nav class="small mb-2"><a href="{{ url_for('stock.history') }}">History</a> / Transaction #{{ t.id }}</nav>
+<div class="page-h"><div><h1>Transaction #{{ t.id }}</h1><p>{{ t.created_at | localdt }}</p></div></div>
+<div class="card-x" style="max-width:640px"><table class="tbl"><tbody>
+<tr><td class="text-muted">Product</td><td><b>{{ r.product }}</b> ({{ r.category }}{{ ' / ' ~ r.group if r.group }})</td></tr>
+<tr><td class="text-muted">Base code / pack</td><td>{{ r.code }} · {{ r.pack }}</td></tr>
+<tr><td class="text-muted">Action</td><td>{{ t.transaction_type }} · {{ '+' if t.delta>0 else '−' }}{{ t.quantity }} cans</td></tr>
+<tr><td class="text-muted">Stock</td><td>{{ t.previous_quantity }} → <b>{{ t.new_quantity }}</b></td></tr>
+<tr><td class="text-muted">Administrator</td><td>{{ r.admin }}</td></tr><tr><td class="text-muted">Source</td><td>{{ 'AI assistant' if t.source=='AI' else 'Manual' }}</td></tr>
+<tr><td class="text-muted">Reference</td><td><code>{{ t.reference_id }}</code></td></tr><tr><td class="text-muted">Note</td><td>{{ t.note or '—' }}</td></tr>
+</tbody></table><p class="small text-muted mb-0">This record is permanent. To fix a mistake, add a correction.</p></div>
+{% endblock %}

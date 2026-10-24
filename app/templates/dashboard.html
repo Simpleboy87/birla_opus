@@ -1,0 +1,41 @@
+{% extends 'base.html' %}{% from '_m.html' import swatch, empty %}
+{% block title %}Dashboard{% endblock %}{% block page %}dashboard{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Stock overview</h1><p>Last stock update: <b data-k="last_update">{{ d.last_update | localdt }}</b></p></div>
+  <div class="d-flex gap-2"><a class="btn btn-in" href="{{ url_for('stock.stock_form', kind='in') }}"><i class="bi bi-box-arrow-in-down"></i>Stock IN</a>
+  <a class="btn btn-out" href="{{ url_for('stock.stock_form', kind='out') }}"><i class="bi bi-box-arrow-up"></i>Stock OUT</a></div></div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card-x stat"><span class="ico"><i class="bi bi-boxes"></i></span><div><b class="num" data-k="total_cans">{{ d.total.cans }}</b><span>Total available cans</span></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card-x stat"><span class="ico"><i class="bi bi-droplet-half"></i></span><div><b class="num" data-k="total_litres">{{ '%g' % d.total.litres }} L</b><span>Total paint in litres</span></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card-x stat"><span class="ico"><i class="bi bi-upc-scan"></i></span><div><b class="num" data-k="variants">{{ d.variants }}</b><span>Product variants</span></div></div></div>
+  <div class="col-6 col-xl-3"><a href="{{ url_for('main.low_stock') }}" class="text-decoration-none text-reset"><div class="card-x stat"><span class="ico" style="background:#fff0cc;color:#8a5a00"><i class="bi bi-exclamation-triangle"></i></span><div><b class="num" data-k="low">{{ d.low }}</b><span>Low-stock items</span></div></div></a></div>
+</div>
+{% if d.cats %}
+<div class="row g-3">{% for x in d.cats %}
+  <div class="col-12 col-md-6 col-xl-4">{{ swatch(url_for('main.category', slug=x.c.slug), x.c.name, '', x.s, x.c.color, 'c' ~ x.c.id) }}</div>
+{% endfor %}</div>
+{% else %}<div class="card-x">{{ empty('inboxes', 'No categories yet', 'Run flask seed, or add a category under Admin › Products.') }}</div>{% endif %}
+<div class="row g-3 mt-1">
+  <div class="col-lg-7"><div class="card-x h-100"><h2 class="h5">Paint in litres, by category</h2><div style="height:260px"><canvas id="ch1"></canvas></div></div></div>
+  <div class="col-lg-5"><div class="card-x h-100"><h2 class="h5">Cans by pack size</h2><div style="height:260px"><canvas id="ch2"></canvas></div></div></div>
+</div>
+{% if low_rows %}
+<div class="card-x mt-3"><div class="d-flex justify-content-between align-items-center"><h2 class="h5 m-0"><i class="bi bi-exclamation-triangle text-warning"></i> Needs restocking</h2><a href="{{ url_for('main.low_stock') }}">See all</a></div>
+  <div class="table-responsive"><table class="tbl mt-2"><tbody>{% for r in low_rows %}<tr class="low"><td>{{ r.product }} <span class="text-muted">· {{ r.code }} · {{ r.pack }}</span></td><td class="n"><b>{{ r.qty }}</b> of {{ r.minimum_stock }} min</td><td class="n"><a class="btn btn-sm btn-in" href="{{ url_for('stock.stock_form', kind='in', variant=r.variant_id) }}">Stock IN</a></td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const CATS = {{ d.cats | map(attribute='c') | map(attribute='name') | list | tojson }};
+const COLORS = {{ d.cats | map(attribute='c') | map(attribute='color') | list | tojson }};
+const LITRES = {{ d.cats | map(attribute='s') | map(attribute='litres') | list | tojson }};
+const PACKS = {{ d.total.packs | map(attribute='name') | list | tojson }};
+const CANS = {{ d.total.packs | map(attribute='cans') | list | tojson }};
+if (window.Chart) {
+  const c1 = new Chart(document.getElementById('ch1'), {type:'bar', data:{labels:CATS, datasets:[{data:LITRES, backgroundColor:COLORS, borderRadius:8}]}, options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true,text:'Litres'}}}}});
+  const c2 = new Chart(document.getElementById('ch2'), {type:'doughnut', data:{labels:PACKS, datasets:[{data:CANS, backgroundColor:['#2447d8','#1b9467','#d9532b','#c98400','#6b4fd8','#0c8f9c']}]}, options:{maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}});
+  window.updateCharts = d => { c1.data.datasets[0].data = d.cats.map(c => c.litres); c1.update(); c2.data.datasets[0].data = d.packs.map(p => p.cans); c2.update(); };
+}
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends 'base.html' %}{% from '_m.html' import csrf %}
+{% block title %}{{ p.name }} · setup{% endblock %}
+{% block body %}
+<nav class="small mb-2"><a href="{{ url_for('admin.catalog') }}">Products</a> / {{ p.name }}</nav>
+<div class="page-h"><div><h1>{{ p.name }} {% if not p.is_active %}<span class="pill man">Inactive</span>{% endif %}</h1><p>{{ p.category.name }}{{ ' / ' ~ p.group.name if p.group }}</p></div>
+ <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('main.product', product_id=p.id) }}">View stock</a>
+ <form method="post" data-confirm="{{ 'Deactivate' if p.is_active else 'Activate' }} {{ p.name }}? Stock history is kept.">{{ csrf() }}<input type="hidden" name="action" value="toggle"><button class="btn btn-outline-secondary">{{ 'Deactivate' if p.is_active else 'Activate' }}</button></form></div></div>
+<form method="post" class="card-x mb-3">{{ csrf() }}<h2 class="h5">Product details</h2><div class="row g-2">
+ <div class="col-md-4"><label class="form-label">Name</label><input name="name" value="{{ p.name }}" class="form-control" required></div>
+ <div class="col-md-4"><label class="form-label">Category</label><select name="category_id" class="form-select">{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if c.id==p.category_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+ <div class="col-md-4"><label class="form-label">Group</label><select name="group_id" class="form-select"><option value="">No group</option>{% for c in cats %}{% for g in c.groups %}<option value="{{ g.id }}" {{ 'selected' if g.id==p.group_id }}>{{ c.name }} / {{ g.name }}</option>{% endfor %}{% endfor %}</select></div>
+ <div class="col-12"><label class="form-label">Description (optional)</label><input name="description" value="{{ p.description or '' }}" class="form-control"></div></div><button class="btn btn-primary mt-3" type="submit">Save product</button></form>
+
+<div class="card-x mb-3">
+  <h2 class="h5">Product image</h2>
+  <p class="text-muted small">
+    Optional. JPG, PNG or WebP; maximum 5 MB.
+  </p>
+
+  {% if p.image_filename %}
+    <div class="mb-3">
+      <img
+        src="{{ url_for('static', filename='uploads/products/' ~ p.image_filename) }}"
+        alt="{{ p.name }}"
+        style="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;border-radius:12px;background:#f5f6f8"
+      >
+    </div>
+  {% else %}
+    <div class="mb-3 d-flex align-items-center justify-content-center"
+         style="width:100%;max-width:280px;height:150px;border:1px dashed #cbd0d8;border-radius:12px;color:#858b96">
+      No image uploaded
+    </div>
+  {% endif %}
+
+  <form method="post"
+        enctype="multipart/form-data"
+        action="{{ url_for('admin.product_image', pid=p.id) }}"
+        class="d-flex flex-wrap gap-2 align-items-end">
+    {{ csrf() }}
+    <div style="min-width:220px;max-width:100%">
+      <label class="form-label">Choose product image</label>
+      <input type="file" name="image"
+             class="form-control"
+             accept=".jpg,.jpeg,.png,.webp"
+             required>
+    </div>
+    <button class="btn btn-primary" type="submit">
+      {{ 'Change image' if p.image_filename else 'Upload image' }}
+    </button>
+  </form>
+
+  {% if p.image_filename %}
+    <form method="post"
+          action="{{ url_for('admin.product_image', pid=p.id) }}"
+          class="mt-2"
+          data-confirm="Remove this product image?">
+      {{ csrf() }}
+      <input type="hidden" name="action" value="remove">
+      <button class="btn btn-outline-danger btn-sm" type="submit">
+        Remove image
+      </button>
+    </form>
+  {% endif %}
+</div>
+
+<h2 class="h5">Base codes and pack sizes</h2>
+<p class="text-muted">Tick only the pack sizes that really exist for each base code. Unticked combinations never appear anywhere.</p>
+{% for b in p.base_codes %}
+<div class="mb-3 p-3 border rounded">
+  <div class="fw-bold mb-2">{{ b.code }} — Individual Image</div>
+
+  {% if b.image_filename %}
+    <img src="{{ url_for('static', filename='uploads/products/' ~ b.image_filename) }}"
+         alt="{{ b.code }}"
+         style="width:140px;height:110px;object-fit:contain;border-radius:8px;display:block;margin-bottom:10px">
+  {% else %}
+    <div class="text-muted small mb-2">No individual image uploaded yet.</div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data"
+        action="{{ url_for('admin.basecode_image', bid=b.id) }}"
+        class="d-flex flex-wrap gap-2 align-items-center mb-2">
+    {{ csrf() }}
+    <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp"
+           class="form-control" style="max-width:300px" required>
+    <button type="submit" class="btn btn-sm btn-outline-primary">
+      {{ 'Change Image' if b.image_filename else 'Upload Image' }}
+    </button>
+  </form>
+
+  {% if b.image_filename %}
+  <form method="post" action="{{ url_for('admin.basecode_image', bid=b.id) }}">
+    {{ csrf() }}
+    <input type="hidden" name="action" value="remove">
+    <button type="submit" class="btn btn-sm btn-outline-danger">Remove Image</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card-x mb-3 {{ 'opacity-75' if not b.is_active }}"><form method="post" action="{{ url_for('admin.basecode_save', bid=b.id) }}">{{ csrf() }}
+ <div class="d-flex flex-wrap gap-2 align-items-center mb-3"><input name="code" value="{{ b.code }}" class="form-control" style="width:160px;font-weight:700" aria-label="Base code">{% if not b.is_active %}<span class="pill man">Inactive</span>{% endif %}</div>
+ <div class="matrix">{% for ps in packs %}{% set v = variants.get((b.id, ps.id)) %}
+  <label class="cell {{ 'on' if v and v.is_active }}"><div class="form-check"><input class="form-check-input" type="checkbox" name="pk_{{ ps.id }}" {{ 'checked' if v and v.is_active }}> <b>{{ ps.display_name }}</b></div>
+   <div class="small text-muted mt-1">{{ qty.get(v.id, 0) if v else 0 }} cans in stock</div><div class="small mt-1">Minimum <input name="min_{{ ps.id }}" value="{{ v.minimum_stock if v else 0 }}" inputmode="numeric" class="form-control form-control-sm d-inline-block" style="width:70px"></div></label>{% endfor %}</div>
+ <button class="btn btn-primary mt-3" type="submit">Save {{ b.code }}</button></form>
+ <form method="post" action="{{ url_for('admin.basecode_save', bid=b.id) }}" class="mt-2" data-confirm="{{ 'Deactivate' if b.is_active else 'Activate' }} {{ b.code }}?">{{ csrf() }}<input type="hidden" name="action" value="toggle"><button class="btn btn-sm btn-outline-secondary">{{ 'Deactivate' if b.is_active else 'Activate' }} base code</button></form></div>
+{% endfor %}
+<form method="post" action="{{ url_for('admin.basecode_add', pid=p.id) }}" class="card-x d-flex flex-wrap gap-2 align-items-end">{{ csrf() }}<div><label class="form-label">New base code</label><input name="code" class="form-control" placeholder="e.g. PB5" required></div><button class="btn btn-primary" type="submit">Add base code</button></form>
+{% endblock %}

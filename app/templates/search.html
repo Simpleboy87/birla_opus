@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_m.html' import empty %}
+{% block title %}Search{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Search</h1><p>Try PB5, Power Bright, TLI1, Exterior Economy or 4 L.</p></div></div>
+<div class="card-x">
+{% if not q %}{{ empty('search', 'Type something to search', 'Product name, base code, category, group or pack size.') }}
+{% elif rows %}<div class="table-responsive"><table class="tbl"><thead><tr><th>Product</th><th>Category</th><th>Base code</th><th>Pack</th><th class="n">Cans</th><th class="n">Litres</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('main.product', product_id=r.product_id) }}">{{ r.product }}</a></td><td>{{ r.category }}{{ ' / ' ~ r.group if r.group }}</td><td><b>{{ r.code }}</b></td><td>{{ r.pack }}</td><td class="n"><b>{{ r.qty }}</b></td><td class="n">{{ '%g' % (r.qty*r.litres) }} L</td>
+<td class="text-end text-nowrap"><a class="btn btn-sm btn-in" href="{{ url_for('stock.stock_form', kind='in', variant=r.variant_id) }}">IN</a> <a class="btn btn-sm btn-out" href="{{ url_for('stock.stock_form', kind='out', variant=r.variant_id) }}">OUT</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}{{ empty('emoji-neutral', 'No match for “' ~ q ~ '”', 'Only configured, active variants are searched.') }}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_m.html' import csrf, empty %}
+{% block title %}Low stock{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Low stock</h1><p>Variants at or below their own minimum. Set the minimum per variant; 0 turns the alert off.</p></div>
+ <form class="d-flex gap-2" method="get"><select name="category_id" class="form-select"><option value="">All categories</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if cat==c.id }}>{{ c.name }}</option>{% endfor %}</select>
+ <select name="product_id" class="form-select"><option value="">All products</option>{% for p in prods %}<option value="{{ p.id }}" {{ 'selected' if prod==p.id }}>{{ p.name }}</option>{% endfor %}</select><button class="btn btn-primary" data-keep>Filter</button></form></div>
+<div class="card-x">{% if rows %}<div class="table-responsive"><table class="tbl"><thead><tr><th>Product</th><th>Base code</th><th>Pack</th><th class="n">Available</th><th>Minimum stock</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr class="low"><td>{{ r.product }}<div class="small text-muted">{{ r.category }}{{ ' / ' ~ r.group if r.group }}</div></td><td><b>{{ r.code }}</b></td><td>{{ r.pack }}</td><td class="n"><b>{{ r.qty }}</b></td>
+<td><form method="post" action="{{ url_for('main.threshold', variant_id=r.variant_id) }}" class="d-flex gap-2">{{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}"><input name="minimum_stock" value="{{ r.minimum_stock }}" inputmode="numeric" class="form-control" style="width:90px"><button class="btn btn-outline-secondary btn-sm" data-keep>Save</button></form></td>
+<td class="text-end"><a class="btn btn-sm btn-in" href="{{ url_for('stock.stock_form', kind='in', variant=r.variant_id) }}">Stock IN</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}{{ empty('check2-circle', 'Nothing is running low', 'Variants appear here when stock falls to their minimum.') }}{% endif %}</div>
+{% endblock %}

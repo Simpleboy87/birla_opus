@@ -1,0 +1,4 @@
+{% extends 'base.html' %}
+{% block title %}{{ code }}{% endblock %}
+{% block body %}<div class="empty"><i class="bi bi-emoji-neutral"></i><h1 class="h3">{{ message }}</h1><a class="btn btn-primary mt-3" href="{{ url_for('main.dashboard') }}">Back to dashboard</a></div>{% endblock %}
+{% block anon %}<div class="login-wrap"><div class="empty"><h1 class="h3">{{ message }}</h1><a class="btn btn-primary mt-3" href="{{ url_for('auth.login') }}">Go to sign in</a></div></div>{% endblock %}

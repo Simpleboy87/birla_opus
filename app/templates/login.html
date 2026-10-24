@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block anon %}
+<div class="login-wrap"><div class="login-card card-x p-4">
+  <div class="d-flex align-items-center gap-3 mb-3"><span class="brand-mark" style="width:46px;height:46px"><i class="bi bi-paint-bucket fs-4"></i></span>
+    <div><h1 class="h4 m-0">Opus Stock</h1><small class="text-muted">Paint inventory, always up to date</small></div></div>
+  <form method="post" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="u">Username</label><input id="u" class="form-control mb-3" name="username" autocomplete="username" required autofocus>
+    <label class="form-label" for="p">Password</label><input id="p" type="password" class="form-control mb-3" name="password" autocomplete="current-password" required>
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="remember" id="r"><label class="form-check-label" for="r">Keep me signed in on this device</label></div>
+    <button class="btn btn-primary w-100" type="submit">Sign in</button>
+  </form></div></div>
+{% endblock %}

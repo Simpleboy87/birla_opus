@@ -1,0 +1,245 @@
+
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+
+{% block body %}
+
+<div class="page-h">
+    <div>
+        <h1>Inventory reports</h1>
+        <p>Calculated live from current stock. Litres = cans × pack size, summed per pack.</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary"
+           href="{{ url_for('reports.export', name='inventory') }}">
+            <i class="bi bi-download"></i>
+            Full inventory CSV
+        </a>
+
+        <a class="btn btn-outline-primary"
+           href="{{ url_for('reports.export', name='base-code-packs') }}">
+            <i class="bi bi-download"></i>
+            Base Code Stock CSV (1L / 4L / 10L / 20L)
+        </a>
+    </div>
+</div>
+
+<!-- Stock Summary Cards -->
+<div class="row g-3 mb-3">
+
+    <div class="col-6">
+        <div class="card-x stat">
+            <span class="ico">
+                <i class="bi bi-boxes"></i>
+            </span>
+            <div>
+                <b class="num">{{ total.cans }}</b>
+                <span>Total cans available</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6">
+        <div class="card-x stat">
+            <span class="ico">
+                <i class="bi bi-droplet-half"></i>
+            </span>
+            <div>
+                <b class="num">{{ '%g' % total.litres }} L</b>
+                <span>Total paint volume</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Inventory Report Tables -->
+<div class="row g-3">
+
+    {% for key, (title, header, data) in sections.items() %}
+
+    <div class="col-lg-6">
+        <div class="card-x h-100">
+
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="h5">{{ title }}</h2>
+
+                <a href="{{ url_for('reports.export', name=key) }}">
+                    CSV
+                </a>
+            </div>
+
+            {% if data %}
+
+            <div class="table-responsive" style="max-height:340px">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th>{{ header[0] }}</th>
+                            <th class="n">Cans</th>
+                            <th class="n">Litres</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for k, v in data.items() %}
+                        <tr>
+                            <td>{{ k }}</td>
+                            <td class="n">{{ v.cans }}</td>
+                            <td class="n">{{ '%g' % v.litres }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+
+            <p class="text-muted">No configured variants yet.</p>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+    {% endfor %}
+
+    <!-- Stock IN / OUT Report -->
+    <div class="col-lg-6">
+        <div class="card-x h-100">
+
+            <h2 class="h5">Stock IN / OUT</h2>
+
+            <form class="row g-2 mb-2" method="get">
+
+                <div class="col">
+                    <input
+                        type="date"
+                        name="from"
+                        value="{{ args.get('from', '') }}"
+                        class="form-control"
+                    >
+                </div>
+
+                <div class="col">
+                    <input
+                        type="date"
+                        name="to"
+                        value="{{ args.get('to', '') }}"
+                        class="form-control"
+                    >
+                </div>
+
+                <div class="col-auto">
+                    <button class="btn btn-primary" data-keep>
+                        Apply
+                    </button>
+                </div>
+
+            </form>
+
+            <div class="table-responsive">
+                <table class="tbl">
+
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th class="n">Entries</th>
+                            <th class="n">Cans</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for t, label in [
+                            ('IN', 'Stock IN'),
+                            ('OUT', 'Stock OUT'),
+                            ('ADJUST', 'Corrections')
+                        ] %}
+
+                        <tr>
+                            <td>{{ label }}</td>
+
+                            <td class="n">
+                                {{ moves.get(t, (0, 0))[0] }}
+                            </td>
+
+                            <td class="n">
+                                {{ moves.get(t, (0, 0))[1] }}
+                            </td>
+
+                            <td class="text-end">
+                                <a href="{{ url_for('stock.history', type=t, **args) }}">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+            <a
+                class="btn btn-outline-secondary btn-sm mt-2"
+                href="{{ url_for('stock.history_csv', **args) }}"
+            >
+                <i class="bi bi-download"></i>
+                Download transactions CSV
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Low Stock Report -->
+    <div class="col-lg-6">
+        <div class="card-x h-100">
+
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="h5">Low-stock report</h2>
+
+                <a href="{{ url_for('reports.export', name='low-stock') }}">
+                    CSV
+                </a>
+            </div>
+
+            {% if low %}
+
+            <div class="table-responsive">
+                <table class="tbl">
+                    <tbody>
+                        {% for r in low %}
+
+                        <tr class="low">
+                            <td>
+                                {{ r.product }} · {{ r.code }} · {{ r.pack }}
+                            </td>
+
+                            <td class="n">
+                                <b>{{ r.qty }}</b>
+                                / {{ r.minimum_stock }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+
+            <p class="text-muted">
+                Nothing is running low.
+            </p>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+

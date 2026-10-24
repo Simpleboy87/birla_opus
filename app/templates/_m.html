@@ -1,0 +1,17 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro swatch(href, title, sub, s, accent, key='', image=None, product_card=False) %}
+<a class="swatch h-100" href="{{ href }}" style="--accent:{{ accent }}">
+  {% if product_card %}
+  <div class="swatch-image">
+    {% if image %}
+      <img src="{{ url_for('static', filename='uploads/products/' ~ image) }}"
+           alt="{{ title }}" loading="lazy">
+    {% endif %}
+  </div>
+{% endif %}
+<div class="swatch-top"><span class="chip"><i class="bi bi-palette2"></i></span><div><h3>{{ title }}</h3>{% if sub %}<small>{{ sub }}</small>{% endif %}</div></div>
+  <dl class="packs">{% for p in s.packs %}<div><dt>{{ p.name }}</dt><dd class="num" {% if key %}data-k="{{ key }}p{{ p.id }}"{% endif %}>{{ p.cans }}</dd></div>{% endfor %}</dl>
+  <div class="swatch-foot"><span>Total cans</span><b class="num" {% if key %}data-k="{{ key }}t"{% endif %}>{{ s.cans }}</b></div>
+</a>
+{% endmacro %}
+{% macro empty(icon, title, text='') %}<div class="empty"><i class="bi bi-{{ icon }}"></i><b>{{ title }}</b><div>{{ text }}</div></div>{% endmacro %}

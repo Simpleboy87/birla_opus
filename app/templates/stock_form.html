@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>{{ title }}</h1><p>{% if kind=='in' %}Cans received into the shop.{% elif kind=='out' %}Cans leaving the shop. Stock can never go below zero.{% else %}Use after a physical count. The old figure stays in history and a correction entry is added.{% endif %}</p></div>
+  <div class="seg"><a href="{{ url_for('stock.stock_form', kind='in') }}" class="{{ 'on' if kind=='in' }}">IN</a><a href="{{ url_for('stock.stock_form', kind='out') }}" class="{{ 'on' if kind=='out' }}">OUT</a><a href="{{ url_for('stock.stock_form', kind='adjust') }}" class="{{ 'on' if kind=='adjust' }}">Correct</a></div></div>
+<div class="row g-3">
+ <div class="col-lg-7"><form id="form" class="card-x" autocomplete="off" hidden>
+  <div class="row g-3">
+   <div class="col-sm-6"><label class="form-label" for="f-cat">Category</label><select id="f-cat" class="form-select"></select></div>
+   <div class="col-sm-6" id="grp-wrap"><label class="form-label" for="f-grp">Group</label><select id="f-grp" class="form-select"></select></div>
+   <div class="col-sm-6"><label class="form-label" for="f-prod">Product</label><select id="f-prod" class="form-select"></select></div>
+   <div class="col-sm-6"><label class="form-label" for="f-code">Base code</label><select id="f-code" class="form-select"></select></div>
+   <div class="col-sm-6"><label class="form-label" for="f-pack">Pack size</label><select id="f-pack" class="form-select"></select></div>
+   <div class="col-sm-6"><label class="form-label" for="qty">{{ 'Counted cans (new total)' if kind=='adjust' else 'Quantity of cans' }}</label><input id="qty" class="form-control" inputmode="numeric" pattern="[0-9]*" placeholder="0"></div>
+   <div class="col-12"><label class="form-label" for="note">{{ 'Reason (required)' if kind=='adjust' else 'Note (optional)' }}</label><input id="note" class="form-control" maxlength="500"></div>
+  </div>
+  <button id="go" type="submit" data-keep class="btn {{ 'btn-in' if kind=='in' else 'btn-out' if kind=='out' else 'btn-primary' }} mt-3 w-100" disabled>{{ 'Save stock IN' if kind=='in' else 'Save stock OUT' if kind=='out' else 'Save correction' }}</button>
+ </form>
+ <div id="empty" class="card-x text-center" hidden><div class="empty"><i class="bi bi-upc-scan"></i><b>No variants configured yet</b><div>Add base codes and pack sizes first.</div></div><a class="btn btn-primary" href="{{ url_for('admin.catalog') }}">Open Products</a></div></div>
+ <div class="col-lg-5"><div class="card-x"><small class="text-muted">Current stock</small><div class="display num" style="font-size:54px;line-height:1.1" id="cur">—</div><div class="text-muted" id="cur-name">Pick a pack size to see current stock</div></div>
+  <div class="card-x mt-3" id="result" hidden></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.STOCK={kind:{{ kind.upper() | tojson }},ref:{{ ref | tojson }},preselect:{{ (preselect or 0) | tojson }}};</script><script src="{{ url_for('static', filename='js/stock.js') }}"></script>{% endblock %}
