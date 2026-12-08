@@ -367,4 +367,68 @@
 {% endif %}
 </div>
 {% endfor %}
+
+<script>
+(function () {
+    const KEY = "birla_opus_catalog_position";
+
+    function savePosition() {
+        try {
+            sessionStorage.setItem(KEY, JSON.stringify({
+                url: location.pathname + location.search,
+                scrollY: window.scrollY
+            }));
+        } catch (e) {
+            console.warn("Product list position save nahi hui.", e);
+        }
+    }
+
+    function restorePosition() {
+        let saved;
+
+        try {
+            saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
+        } catch (e) {
+            return;
+        }
+
+        if (!saved) return;
+
+        const currentUrl = location.pathname + location.search;
+
+        // Sirf usi Product List par position restore karein
+        if (saved.url !== currentUrl) return;
+
+        requestAnimationFrame(() => {
+            window.scrollTo(0, Number(saved.scrollY) || 0);
+            sessionStorage.removeItem(KEY);
+        });
+    }
+
+    // Product kholne se pehle position save karein
+    document.addEventListener("click", function (event) {
+        const link = event.target.closest("a");
+        if (!link) return;
+
+        if (
+            link.origin === location.origin &&
+            link.href.includes("/products/") &&
+            link.target !== "_blank"
+        ) {
+            savePosition();
+        }
+    });
+
+    // Browser Back se list par aane par position restore karein
+    window.addEventListener("pageshow", restorePosition);
+
+    // Add/Edit form submit hone se pehle position save karein
+    document.addEventListener("submit", function (event) {
+        if (event.target.matches("form")) {
+            savePosition();
+        }
+    });
+})();
+</script>
+
 {% endblock %}

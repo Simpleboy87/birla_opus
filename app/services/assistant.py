@@ -108,6 +108,18 @@ def _norm(s):
     return " ".join(re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).split())
 
 
+def _is_all_stock_summary(text):
+    """Recognize short requests that mean a read-only overview of all stock."""
+    t = _norm(text)
+    phrases = {
+        "all", "all stock", "show all", "show all stock", "all stock dikhao",
+        "sab stock", "sara stock", "saara stock", "sabhi stock", "poora stock",
+        "total stock", "overall stock", "stock summary", "full stock summary",
+        "sabhi stock dikhao", "saara stock dikhao", "poora stock dikhao",
+    }
+    return t in phrases
+
+
 def _is_stock_question(text):
     """Route inventory-related requests to the safe database-backed handler."""
     t = _norm(text)
@@ -285,6 +297,23 @@ def handle_message(admin, text):
     text = (text or "").strip()
     if not text:
         return {"type": "error", "message": "Apna question type karein."}
+
+    # Short requests such as "all" should show a read-only stock overview,
+    # not be sent to general AI or treated as an ambiguous stock movement.
+    if _is_all_stock_summary(text):
+        rows = inv.variant_rows()
+        p = {"raw": text, "action": "QUERY", "base_code": None,
+             "pack_litres": None, "quantity": None, "residual": "",
+             "notes": [], "engine": "rules"}
+        if not rows:
+            return _reply(admin, text, p, "info", "Abhi koi configured stock variant nahi mila.", "ANSWERED")
+        total_cans = sum(r.qty for r in rows)
+        total_litres = sum(r.qty * r.litres for r in rows)
+        return _reply(
+            admin, text, p, "info",
+            f"All stock: {total_cans} cans total, {total_litres:g} litres total.",
+            "ANSWERED", table=_table(rows),
+        )
 
     # General questions go to AI chat. Inventory requests continue through the
     # existing parser, database checks, and confirmation-protected stock flow.

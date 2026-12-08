@@ -8,7 +8,7 @@
   <div class="col-6 col-xl-3"><div class="card-x stat"><span class="ico"><i class="bi bi-boxes"></i></span><div><b class="num" data-k="total_cans">{{ d.total.cans }}</b><span>Total available cans</span></div></div></div>
   <div class="col-6 col-xl-3"><div class="card-x stat"><span class="ico"><i class="bi bi-droplet-half"></i></span><div><b class="num" data-k="total_litres">{{ '%g' % d.total.litres }} L</b><span>Total paint in litres</span></div></div></div>
   <div class="col-6 col-xl-3"><div class="card-x stat"><span class="ico"><i class="bi bi-upc-scan"></i></span><div><b class="num" data-k="variants">{{ d.variants }}</b><span>Product variants</span></div></div></div>
-  <div class="col-6 col-xl-3"><a href="{{ url_for('main.low_stock') }}" class="text-decoration-none text-reset"><div class="card-x stat"><span class="ico" style="background:#fff0cc;color:#8a5a00"><i class="bi bi-exclamation-triangle"></i></span><div><b class="num" data-k="low">{{ d.low }}</b><span>Low-stock items</span></div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="{{ url_for('main.low_stock') }}" class="text-decoration-none text-reset"><div class="card-x stat"><span class="ico warn"><i class="bi bi-exclamation-triangle"></i></span><div><b class="num" data-k="low">{{ d.low }}</b><span>Low-stock items</span></div></div></a></div>
 </div>
 {% if d.cats %}
 <div class="row g-3">{% for x in d.cats %}
@@ -33,9 +33,26 @@ const LITRES = {{ d.cats | map(attribute='s') | map(attribute='litres') | list |
 const PACKS = {{ d.total.packs | map(attribute='name') | list | tojson }};
 const CANS = {{ d.total.packs | map(attribute='cans') | list | tojson }};
 if (window.Chart) {
-  const c1 = new Chart(document.getElementById('ch1'), {type:'bar', data:{labels:CATS, datasets:[{data:LITRES, backgroundColor:COLORS, borderRadius:8}]}, options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true,text:'Litres'}}}}});
-  const c2 = new Chart(document.getElementById('ch2'), {type:'doughnut', data:{labels:PACKS, datasets:[{data:CANS, backgroundColor:['#2447d8','#1b9467','#d9532b','#c98400','#6b4fd8','#0c8f9c']}]}, options:{maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}});
+  // chart colours follow the light/dark theme
+  const theme = () => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return dark ? {text:'#cbd5e1', grid:'#374151', card:'#1f2937'} : {text:'#66708a', grid:'#e4e7ee', card:'#ffffff'};
+  };
+  const T = theme();
+  Chart.defaults.color = T.text;
+  Chart.defaults.borderColor = T.grid;
+  const c1 = new Chart(document.getElementById('ch1'), {type:'bar', data:{labels:CATS, datasets:[{data:LITRES, backgroundColor:COLORS, borderRadius:8}]}, options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:T.text}, grid:{color:T.grid}}, y:{beginAtZero:true, ticks:{color:T.text}, grid:{color:T.grid}, title:{display:true,text:'Litres', color:T.text}}}}});
+  const c2 = new Chart(document.getElementById('ch2'), {type:'doughnut', data:{labels:PACKS, datasets:[{data:CANS, borderColor:T.card, backgroundColor:['#2447d8','#1b9467','#d9532b','#c98400','#6b4fd8','#0c8f9c']}]}, options:{maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{color:T.text}}}}});
   window.updateCharts = d => { c1.data.datasets[0].data = d.cats.map(c => c.litres); c1.update(); c2.data.datasets[0].data = d.packs.map(p => p.cans); c2.update(); };
+  document.addEventListener('themechange', () => {
+    const t = theme();
+    Chart.defaults.color = t.text; Chart.defaults.borderColor = t.grid;
+    ['x','y'].forEach(a => { c1.options.scales[a].ticks.color = t.text; c1.options.scales[a].grid.color = t.grid; });
+    c1.options.scales.y.title.color = t.text;
+    c2.options.plugins.legend.labels.color = t.text;
+    c2.data.datasets[0].borderColor = t.card;
+    c1.update('none'); c2.update('none');
+  });
 }
 </script>
 {% endblock %}

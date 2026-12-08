@@ -11,7 +11,41 @@
    <div class="col-sm-6"><label class="form-label" for="f-prod">Product</label><select id="f-prod" class="form-select"></select></div>
    <div class="col-sm-6"><label class="form-label" for="f-code">Base code</label><select id="f-code" class="form-select"></select></div>
    <div class="col-sm-6"><label class="form-label" for="f-pack">Pack size</label><select id="f-pack" class="form-select"></select></div>
-   <div class="col-sm-6"><label class="form-label" for="qty">{{ 'Counted cans (new total)' if kind=='adjust' else 'Quantity of cans' }}</label><input id="qty" class="form-control" inputmode="numeric" pattern="[0-9]*" placeholder="0"></div>
+   
+
+<div class="col-sm-6">
+    <label class="form-label" for="qty">
+        {{ 'Counted cans (new total)' if kind=='adjust' else 'Quantity of cans' }}
+    </label>
+
+    {% if kind == 'adjust' %}
+        <input
+            id="qty"
+            class="form-control"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Enter counted stock"
+        >
+    {% else %}
+        <div class="input-group">
+
+            <input
+                id="qty"
+                class="form-control"
+                type="number"
+                min="1"
+                step="1"
+                value="1"
+                placeholder="Or enter quantity"
+                required
+            >
+        </div>
+        
+    {% endif %}
+</div>
+
+
    <div class="col-12"><label class="form-label" for="note">{{ 'Reason (required)' if kind=='adjust' else 'Note (optional)' }}</label><input id="note" class="form-control" maxlength="500"></div>
   </div>
   <button id="go" type="submit" data-keep class="btn {{ 'btn-in' if kind=='in' else 'btn-out' if kind=='out' else 'btn-primary' }} mt-3 w-100" disabled>{{ 'Save stock IN' if kind=='in' else 'Save stock OUT' if kind=='out' else 'Save correction' }}</button>

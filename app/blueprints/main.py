@@ -124,15 +124,73 @@ def api_catalog():
          "pack": r.pack, "litres": r.litres, "qty": r.qty} for r in inv.variant_rows()])
 
 
+
+
 @bp.get("/low-stock")
 @admin_required
 def low_stock():
     cat = request.args.get("category_id", type=int)
     prod = request.args.get("product_id", type=int)
-    rows = inv.variant_rows(category_id=cat, product_id=prod, low_only=True)
-    cats = db.session.scalars(select(Category).where(Category.is_active.is_(True)).order_by(Category.name)).all()
-    prods = db.session.scalars(select(Product).where(Product.is_active.is_(True)).order_by(Product.name)).all()
-    return render_template("low_stock.html", rows=rows, cats=cats, prods=prods, cat=cat, prod=prod)
+
+    # Only genuinely low-stock variants
+    low_rows = inv.variant_rows(
+        category_id=cat,
+        product_id=prod,
+        low_only=True,
+    )
+
+    # Separate Interior and Exterior, then separate pack sizes
+    sections = {
+        "Interior": {1: [], 4: [], 10: [], 20: []},
+        "Exterior": {1: [], 4: [], 10: [], 20: []},
+    }
+
+    # Keep any additional active categories too
+    for c in db.session.scalars(
+        select(Category)
+        .where(Category.is_active.is_(True))
+        .order_by(Category.name)
+    ).all():
+        if c.name not in sections:
+            sections[c.name] = {1: [], 4: [], 10: [], 20: []}
+
+    for r in low_rows:
+        category_name = (r.category or "").strip()
+        category_key = next(
+            (name for name in sections if name.lower() == category_name.lower()),
+            None,
+        )
+
+        if not category_key:
+            continue
+
+        litres = float(r.litres or 0)
+
+        for size in (1, 4, 10, 20):
+            if abs(litres - size) < 0.0005:
+                sections[category_key][size].append(r)
+                break
+
+    cats = db.session.scalars(
+        select(Category)
+        .where(Category.is_active.is_(True))
+        .order_by(Category.name)
+    ).all()
+
+    prods = db.session.scalars(
+        select(Product)
+        .where(Product.is_active.is_(True))
+        .order_by(Product.name)
+    ).all()
+
+    return render_template(
+        "low_stock.html",
+        sections=sections,
+        cats=cats,
+        prods=prods,
+        cat=cat,
+        prod=prod,
+    )
 
 
 @bp.post("/variants/<int:variant_id>/threshold")

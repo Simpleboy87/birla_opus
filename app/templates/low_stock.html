@@ -1,12 +1,310 @@
-{% extends 'base.html' %}{% from '_m.html' import csrf, empty %}
-{% block title %}Low stock{% endblock %}
+
+{% extends 'base.html' %}
+{% from '_m.html' import csrf, empty %}
+
+{% block title %}Low Stock{% endblock %}
+
 {% block body %}
-<div class="page-h"><div><h1>Low stock</h1><p>Variants at or below their own minimum. Set the minimum per variant; 0 turns the alert off.</p></div>
- <form class="d-flex gap-2" method="get"><select name="category_id" class="form-select"><option value="">All categories</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if cat==c.id }}>{{ c.name }}</option>{% endfor %}</select>
- <select name="product_id" class="form-select"><option value="">All products</option>{% for p in prods %}<option value="{{ p.id }}" {{ 'selected' if prod==p.id }}>{{ p.name }}</option>{% endfor %}</select><button class="btn btn-primary" data-keep>Filter</button></form></div>
-<div class="card-x">{% if rows %}<div class="table-responsive"><table class="tbl"><thead><tr><th>Product</th><th>Base code</th><th>Pack</th><th class="n">Available</th><th>Minimum stock</th><th></th></tr></thead><tbody>
-{% for r in rows %}<tr class="low"><td>{{ r.product }}<div class="small text-muted">{{ r.category }}{{ ' / ' ~ r.group if r.group }}</div></td><td><b>{{ r.code }}</b></td><td>{{ r.pack }}</td><td class="n"><b>{{ r.qty }}</b></td>
-<td><form method="post" action="{{ url_for('main.threshold', variant_id=r.variant_id) }}" class="d-flex gap-2">{{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}"><input name="minimum_stock" value="{{ r.minimum_stock }}" inputmode="numeric" class="form-control" style="width:90px"><button class="btn btn-outline-secondary btn-sm" data-keep>Save</button></form></td>
-<td class="text-end"><a class="btn btn-sm btn-in" href="{{ url_for('stock.stock_form', kind='in', variant=r.variant_id) }}">Stock IN</a></td></tr>{% endfor %}</tbody></table></div>
-{% else %}{{ empty('check2-circle', 'Nothing is running low', 'Variants appear here when stock falls to their minimum.') }}{% endif %}</div>
+<style>
+.low-stock-page .category-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 22px;
+}
+.low-stock-page .pack-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    padding: 14px;
+    height: 100%;
+}
+.low-stock-page .pack-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.low-stock-page .pack-heading h3 {
+    font-size: 17px;
+    margin: 0;
+}
+.low-stock-page .low-count {
+    background: #fee2e2;
+    color: #991b1b;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.low-stock-page .stock-table {
+    width: 100%;
+    font-size: 14px;
+}
+.low-stock-page .stock-table th,
+.low-stock-page .stock-table td {
+    padding: 9px 7px;
+    border-bottom: 1px solid var(--bs-border-color);
+    vertical-align: middle;
+}
+.low-stock-page .qty-low {
+    color: #dc2626;
+    font-weight: 800;
+}
+.low-stock-page .minimum-form {
+    display: flex;
+    gap: 5px;
+    margin-top: 7px;
+}
+.low-stock-page .minimum-form input {
+    width: 70px;
+}
+.low-stock-page .filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.low-stock-page .filter-form select {
+    min-width: 150px;
+}
+.low-stock-page .empty-pack {
+    color: var(--bs-secondary-color);
+    padding: 18px 5px;
+    text-align: center;
+}
+.low-stock-page .category-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 16px;
+}
+html[data-theme="dark"] .low-stock-page .low-count {
+    background: #451a1a;
+    color: #fecaca;
+}
+html[data-theme="dark"] .low-stock-page .qty-low {
+    color: #fca5a5;
+}
+html[data-theme="dark"] .low-stock-page .pack-card,
+html[data-theme="dark"] .low-stock-page .category-card {
+    background: #1f2937;
+    border-color: #374151;
+}
+@media(max-width:600px) {
+    .low-stock-page .filter-form select {
+        flex: 1 1 100%;
+    }
+}
+</style>
+
+<div class="low-stock-page">
+
+    <div class="page-h">
+        <div>
+            <h1>
+                <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                Low Stock
+            </h1>
+            <p>Interior aur Exterior ka pack-wise low stock.</p>
+        </div>
+
+        <form class="filter-form" method="get">
+            <select name="category_id" class="form-select">
+                <option value="">All categories</option>
+                {% for c in cats %}
+                    <option value="{{ c.id }}"
+                        {{ 'selected' if cat == c.id else '' }}>
+                        {{ c.name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <select name="product_id" class="form-select">
+                <option value="">All products</option>
+                {% for p in prods %}
+                    <option value="{{ p.id }}"
+                        {{ 'selected' if prod == p.id else '' }}>
+                        {{ p.name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button class="btn btn-primary" type="submit">
+                <i class="bi bi-funnel"></i> Filter
+            </button>
+        </form>
+    </div>
+
+    {% set total_low = namespace(count=0) %}
+    {% for category, packs in sections.items() %}
+        {% for size, items in packs.items() %}
+            {% set total_low.count = total_low.count + (items|length) %}
+        {% endfor %}
+    {% endfor %}
+
+    {% if total_low.count > 0 %}
+
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <strong>{{ total_low.count }} pack variants</strong>
+            are currently below their minimum stock level.
+        </div>
+
+        {% for category, packs in sections.items() %}
+            {% set category_count = namespace(count=0) %}
+            {% for size, items in packs.items() %}
+                {% set category_count.count = category_count.count + (items|length) %}
+            {% endfor %}
+
+            <section class="category-card">
+
+                <div class="category-title">
+                    {% if category|lower == 'interior' %}
+                        <i class="bi bi-house-door-fill"></i>
+                    {% elif category|lower == 'exterior' %}
+                        <i class="bi bi-building"></i>
+                    {% else %}
+                        <i class="bi bi-box-seam"></i>
+                    {% endif %}
+
+                    {{ category }} Low Stock
+
+                    <span class="badge text-bg-danger">
+                        {{ category_count.count }} Low
+                    </span>
+                </div>
+
+                {% if category_count.count > 0 %}
+
+                    <div class="row g-3">
+
+                        {% for size in (1, 4, 10, 20) %}
+                            {% set items = packs[size] %}
+
+                            <div class="col-12 col-xl-6">
+                                <div class="pack-card">
+
+                                    <div class="pack-heading">
+                                        <h3>
+                                            <i class="bi bi-droplet-fill"></i>
+                                            {{ size }} Litre Low Stock
+                                        </h3>
+
+                                        <span class="low-count">
+                                            {{ items|length }} Low
+                                        </span>
+                                    </div>
+
+                                    {% if items %}
+
+                                        <div class="table-responsive">
+                                            <table class="stock-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Base Code</th>
+                                                        <th>Product</th>
+                                                        <th>Available</th>
+                                                        <th>Minimum</th>
+                                                        <th>Action</th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                    {% for v in items %}
+                                                        <tr>
+                                                            <td>
+                                                                <strong>{{ v.code }}</strong>
+                                                            </td>
+
+                                                            <td>{{ v.product }}</td>
+
+                                                            <td class="qty-low">
+                                                                {{ v.qty }}
+                                                            </td>
+
+                                                            <td>
+                                                                {{ v.minimum_stock }}
+                                                            </td>
+
+                                                            <td>
+                                                                <div class="d-flex flex-wrap gap-1">
+                                                                    <a class="btn btn-sm btn-success"
+                                                                       href="{{ url_for('stock.stock_form', kind='in', variant=v.variant_id) }}">
+                                                                        <i class="bi bi-plus-circle"></i> IN
+                                                                    </a>
+
+                                                                    <a class="btn btn-sm btn-danger"
+                                                                       href="{{ url_for('stock.stock_form', kind='out', variant=v.variant_id) }}">
+                                                                        <i class="bi bi-dash-circle"></i> OUT
+                                                                    </a>
+                                                                </div>
+
+                                                                <form method="post"
+                                                                      action="{{ url_for('main.threshold', variant_id=v.variant_id) }}"
+                                                                      class="minimum-form">
+                                                                    {{ csrf() }}
+
+                                                                    <input type="hidden"
+                                                                           name="back"
+                                                                           value="{{ request.full_path }}">
+
+                                                                    <input type="number"
+                                                                           name="minimum_stock"
+                                                                           value="{{ v.minimum_stock }}"
+                                                                           min="0"
+                                                                           max="1000000"
+                                                                           step="1"
+                                                                           required
+                                                                           class="form-control form-control-sm"
+                                                                           aria-label="Minimum stock">
+
+                                                                    <button class="btn btn-sm btn-outline-secondary"
+                                                                            type="submit"
+                                                                            title="Save minimum stock">
+                                                                        <i class="bi bi-check-lg"></i>
+                                                                    </button>
+                                                                </form>
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                    {% else %}
+                                        <div class="empty-pack">
+                                            <i class="bi bi-check-circle text-success"></i>
+                                            No low stock in {{ size }}L packs.
+                                        </div>
+                                    {% endif %}
+
+                                </div>
+                            </div>
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+                    <div class="alert alert-success mb-0">
+                        <i class="bi bi-check-circle"></i>
+                        No low stock in {{ category }}.
+                    </div>
+                {% endif %}
+
+            </section>
+        {% endfor %}
+
+    {% else %}
+
+        <div class="card-x">
+            {{ empty(
+                'check2-circle',
+                'Nothing is running low',
+                'All pack sizes are currently above their minimum stock levels.'
+            ) }}
+        </div>
+
+    {% endif %}
+
+</div>
 {% endblock %}
+           
