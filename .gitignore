@@ -7,3 +7,7 @@ venv/
 .venv/
 
 stock_backup.db
+
+stock_before_deployment.db
+stock_backup_before_deployment.db
+stock_verified_backup.db
